@@ -1,0 +1,69 @@
+{{define "content"}}{{with .Page}}
+<section class="hero">
+  <p class="eyebrow">REST + gRPC on one port</p>
+  <h1>Inventory</h1>
+  <p class="lead">Products, stock per warehouse and atomic stock movements. Every write here goes through the same API your services use.</p>
+  <dl class="stats" aria-label="Inventory totals">
+    <div><dt>Products</dt><dd data-testid="stat-products">{{num .Stats.Products}}</dd></div>
+    <div><dt>Warehouses</dt><dd>{{num .Stats.Warehouses}}</dd></div>
+    <div><dt>Units on hand</dt><dd>{{num .Stats.UnitsOnHand}}</dd></div>
+    <div><dt>Low stock</dt><dd data-testid="stat-low">{{num .Stats.LowStockProducts}}</dd></div>
+  </dl>
+</section>
+
+<div class="layout">
+  <section class="card products" aria-labelledby="products-title">
+    <div class="card-head">
+      <h2 id="products-title">Products</h2>
+    </div>
+    <form class="search" method="get" action="/" role="search">
+      <label class="visually-hidden" for="q">Search SKU or name</label>
+      <input id="q" name="q" type="search" value="{{.Query}}" maxlength="120" aria-label="Search SKU or name">
+      <label class="check"><input type="checkbox" name="low" value="1"{{if .LowOnly}} checked{{end}}> Low stock only</label>
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Products}}
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">SKU</th><th scope="col">Name</th><th scope="col" class="num">Price</th><th scope="col" class="num">On hand</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {{range .Products}}
+        <tr>
+          <td><a class="mono" href="/products/{{.ID}}">{{.SKU}}</a></td>
+          <td>{{.Name}}</td>
+          <td class="num">{{money .PriceMinor .Currency}}</td>
+          <td class="num" data-onhand="{{.ID}}">{{num .OnHand}}</td>
+          <td>{{if .IsLow}}<span class="badge badge-low">Low (≤ {{num32 .LowStockThreshold}})</span>{{else}}<span class="badge badge-ok">OK</span>{{end}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+    {{else}}
+    <p class="hint">No products match. Create one with <code>POST /api/v1/products</code> or the <code>CreateProduct</code> RPC.</p>
+    {{end}}
+    <nav class="pager" aria-label="Pagination">
+      {{if .Paged}}<a class="btn btn-ghost" href="{{.FirstURL}}">← First page</a>{{end}}
+      {{if .NextURL}}<a class="btn btn-ghost" href="{{.NextURL}}" rel="next">Next page →</a>{{end}}
+    </nav>
+  </section>
+
+  <div class="side">
+    {{template "movementForm" .}}
+    {{template "lowStock" .Low}}
+  </div>
+</div>
+
+<section class="card" aria-labelledby="api-title">
+  <h2 id="api-title">Call the API</h2>
+  <p>REST and gRPC share this port. gRPC needs HTTP/2: plain-text h2c here, or TLS at an HTTP/2 edge.</p>
+  <pre class="code"><code>curl -s {{.Host}}/api/v1/low-stock
+curl -s -X POST {{.Host}}/api/v1/movements -H "Authorization: Bearer $API_KEY" \
+  -H 'Content-Type: application/json' -d '{"product_id":1,"warehouse_id":1,"kind":"ship","quantity":2}'
+grpcurl -plaintext {{.Host}} list
+grpcurl -plaintext -H "authorization: Bearer $API_KEY" -d '{"product_id":1,"warehouse_id":1,"kind":"MOVEMENT_KIND_RECEIVE","quantity":5}' \
+  {{.Host}} inventory.v1.InventoryService/RecordMovement
+grpcurl -plaintext {{.Host}} inventory.v1.InventoryService/LowStock</code></pre>
+</section>
+{{end}}{{end}}

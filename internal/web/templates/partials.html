@@ -1,0 +1,57 @@
+{{define "movementForm"}}
+<section class="card" aria-labelledby="move-title">
+  <h2 id="move-title">Record a movement</h2>
+  <form id="movement-form" class="stack" novalidate>
+    <div class="field">
+      <label for="api-key">API key</label>
+      <input id="api-key" name="api_key" type="password" autocomplete="off" spellcheck="false" required aria-describedby="api-key-hint">
+      <p class="hint" id="api-key-hint">One of the keys in <code>API_KEYS</code>. Kept in this tab only (sessionStorage).</p>
+    </div>
+    <div class="field">
+      <label for="move-product">Product</label>
+      <select id="move-product" name="product_id" required>
+        {{range .Products}}<option value="{{.ID}}"{{if eq .ID $.Selected}} selected{{end}}>{{.SKU}} — {{.Name}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="move-warehouse">Warehouse</label>
+      <select id="move-warehouse" name="warehouse_id" required>
+        {{range .Warehouses}}<option value="{{.ID}}">{{.Code}} — {{.Name}}</option>{{end}}
+      </select>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label for="move-kind">Kind</label>
+        <select id="move-kind" name="kind">
+          <option value="receive">Receive (+)</option>
+          <option value="ship">Ship (−)</option>
+          <option value="adjust">Adjust (±)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="move-qty">Quantity</label>
+        <input id="move-qty" name="quantity" type="number" inputmode="numeric" step="1" value="1" required>
+      </div>
+    </div>
+    <div class="field">
+      <label for="move-ref">Reference <span class="optional">(optional)</span></label>
+      <input id="move-ref" name="reference" type="text" maxlength="64">
+    </div>
+    <button class="btn btn-primary" type="submit">Apply movement</button>
+    <div id="movement-result" class="result" role="status" aria-live="polite"></div>
+  </form>
+</section>
+{{end}}
+
+{{define "lowStock"}}
+<section class="card" aria-labelledby="low-title">
+  <div class="card-head">
+    <h2 id="low-title">Low stock</h2>
+    <span class="live" id="low-live" data-state="connecting">connecting…</span>
+  </div>
+  <ul class="low-list" id="low-stock" data-stream="/api/v1/low-stock/stream">
+    {{range .}}<li data-product="{{.ProductID}}"><a href="/products/{{.ProductID}}">{{.SKU}}</a> <span class="low-name">{{.Name}}</span> <span class="badge badge-low">{{num .OnHand}} / {{num32 .Threshold}}</span></li>{{end}}
+  </ul>
+  <p class="hint low-empty" id="low-empty"{{if .}} hidden{{end}}>Nothing is at or below its threshold.</p>
+</section>
+{{end}}
