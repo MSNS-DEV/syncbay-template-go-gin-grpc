@@ -43,10 +43,9 @@ const SubscriberBuffer = 256
 
 // Sub is one subscriber. C is closed when the subscriber lags too far, unsubscribes or the hub stops.
 type Sub struct {
-	C    <-chan Event
-	c    chan Event
-	hub  *Hub
-	once sync.Once
+	C   <-chan Event
+	c   chan Event
+	hub *Hub
 	// Lagged is set when the hub dropped the subscriber because its buffer was full.
 	lagged bool
 }
