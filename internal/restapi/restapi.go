@@ -423,7 +423,10 @@ func (a *api) lowStockStream(c *gin.Context) {
 	c.Status(http.StatusOK)
 	w := c.Writer
 	send := func(ev lowstock.Event) bool {
-		data, _ := json.Marshal(ev.Item)
+		data := []byte("{}")
+		if ev.Type != lowstock.Synced {
+			data, _ = json.Marshal(ev.Item)
+		}
 		if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev.Type, data); err != nil {
 			return false
 		}
