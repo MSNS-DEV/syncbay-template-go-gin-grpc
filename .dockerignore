@@ -1,0 +1,13 @@
+.git
+.github
+docs
+e2e
+proto
+node_modules
+*.md
+.env
+.env.*
+compose.yaml
+buf.yaml
+buf.gen.yaml
+Makefile

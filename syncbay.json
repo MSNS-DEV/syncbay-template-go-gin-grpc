@@ -1,0 +1,20 @@
+{
+  "$schema": "https://syncbay.app/schemas/syncbay.v1.json",
+  "name": "Go Gin + gRPC Inventory",
+  "slug": "go-gin-grpc",
+  "description": "Inventory microservice with REST (Gin) and gRPC on one port, atomic stock movements, a live low-stock stream and Prometheus metrics.",
+  "port": 8080,
+  "healthcheckPath": "/health",
+  "services": [
+    { "type": "postgres", "env": "DATABASE_URL" }
+  ],
+  "env": [
+    { "key": "API_KEYS", "description": "Comma-separated write API keys (REST Bearer / gRPC metadata); one key is generated for you", "generate": "secret", "secret": true },
+    { "key": "SEED_DEMO_DATA", "description": "Seed two warehouses and seven products with stock into an empty database", "default": "true" },
+    { "key": "WRITE_RATE_LIMIT_PER_MINUTE", "description": "Writes allowed per API key per minute", "default": "120" },
+    { "key": "GRPC_REFLECTION", "description": "Expose gRPC server reflection (for grpcurl and similar tools)", "default": "true" },
+    { "key": "BRAND_NAME", "description": "Name shown in the header", "default": "Syncbay" },
+    { "key": "BRAND_LOGO_URL", "description": "Optional logo image URL shown next to the name", "default": "" },
+    { "key": "BRAND_PRIMARY", "description": "Accent colour (hex)", "default": "#06b6d4" }
+  ]
+}
