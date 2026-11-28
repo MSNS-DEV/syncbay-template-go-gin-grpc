@@ -4,6 +4,7 @@ package lowstock_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -144,6 +145,33 @@ func TestHubResyncsAfterConnectionLoss(t *testing.T) {
 	if ev := next(t, sub); ev.Type != lowstock.Recovered || ev.Item.ProductID != p.ID {
 		t.Fatalf("after reconnect: %+v", ev)
 	}
+}
+
+func TestHubCapsSubscribers(t *testing.T) {
+	st, _ := testdb.Fresh(t, "inv_hub_cap", 5)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	hub := lowstock.New(st, testdb.Quiet)
+	hub.MaxSubscribers = 2
+	go hub.Run(ctx)
+	a, _, err := hub.Subscribe(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _, err := hub.Subscribe(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	if _, _, err := hub.Subscribe(ctx); !errors.Is(err, lowstock.ErrTooManySubscribers) {
+		t.Fatalf("third subscriber: got %v, want ErrTooManySubscribers", err)
+	}
+	a.Close() // a slot frees up
+	c, _, err := hub.Subscribe(ctx)
+	if err != nil {
+		t.Fatalf("after close: %v", err)
+	}
+	c.Close()
 }
 
 func TestHubCloseEndsSubscriptions(t *testing.T) {

@@ -109,6 +109,8 @@ func toStatus(ctx context.Context, log *slog.Logger, err error) error {
 		return status.Error(codes.DeadlineExceeded, "deadline exceeded")
 	case errors.Is(err, lowstock.ErrClosed):
 		return status.Error(codes.Unavailable, err.Error())
+	case errors.Is(err, lowstock.ErrTooManySubscribers):
+		return status.Error(codes.ResourceExhausted, err.Error())
 	}
 	log.ErrorContext(ctx, "grpc internal error", "error", err.Error())
 	return status.Error(codes.Internal, "internal error")

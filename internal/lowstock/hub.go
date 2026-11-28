@@ -38,8 +38,16 @@ type Event struct {
 // ErrClosed is returned by Subscribe after Close.
 var ErrClosed = errors.New("low-stock hub is shutting down")
 
+// ErrTooManySubscribers is returned by Subscribe when MaxSubscribers streams are open.
+var ErrTooManySubscribers = errors.New("too many open low-stock streams; try again later")
+
 // SubscriberBuffer is how many events a slow subscriber may lag behind before it is dropped.
 const SubscriberBuffer = 256
+
+// DefaultMaxSubscribers caps open streams (SSE + gRPC). The stream is unauthenticated and each
+// subscriber holds a goroutine and a SubscriberBuffer channel, so without a cap a client opening
+// connections in a loop could exhaust the container's memory.
+const DefaultMaxSubscribers = 1000
 
 // Sub is one subscriber. C is closed when the subscriber lags too far, unsubscribes or the hub stops.
 type Sub struct {
@@ -68,6 +76,8 @@ func (s *Sub) Close() {
 type Hub struct {
 	store *store.Store
 	log   *slog.Logger
+	// MaxSubscribers caps concurrent subscribers (DefaultMaxSubscribers; set before Run).
+	MaxSubscribers int
 
 	mu     sync.Mutex
 	subs   map[*Sub]struct{}
@@ -80,7 +90,7 @@ type Hub struct {
 
 // New builds a hub; call Run to start it.
 func New(st *store.Store, log *slog.Logger) *Hub {
-	return &Hub{store: st, log: log, subs: map[*Sub]struct{}{}, low: map[int64]inventory.LowStockItem{},
+	return &Hub{store: st, log: log, MaxSubscribers: DefaultMaxSubscribers, subs: map[*Sub]struct{}{}, low: map[int64]inventory.LowStockItem{},
 		ready: make(chan struct{}), done: make(chan struct{})}
 }
 
@@ -105,6 +115,9 @@ func (h *Hub) Subscribe(ctx context.Context) (*Sub, []inventory.LowStockItem, er
 	defer h.mu.Unlock()
 	if h.closed {
 		return nil, nil, ErrClosed
+	}
+	if h.MaxSubscribers > 0 && len(h.subs) >= h.MaxSubscribers {
+		return nil, nil, ErrTooManySubscribers
 	}
 	c := make(chan Event, SubscriberBuffer)
 	s := &Sub{C: c, c: c, hub: h}

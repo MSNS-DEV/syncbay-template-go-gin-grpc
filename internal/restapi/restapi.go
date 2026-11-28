@@ -412,6 +412,11 @@ func (a *api) lowStockStream(c *gin.Context) {
 			abort(c, http.StatusServiceUnavailable, "unavailable", err.Error(), nil)
 			return
 		}
+		if errors.Is(err, lowstock.ErrTooManySubscribers) {
+			c.Header("Retry-After", "30")
+			abort(c, http.StatusServiceUnavailable, "too_many_streams", err.Error(), nil)
+			return
+		}
 		c.Abort()
 		return
 	}
