@@ -6,7 +6,7 @@
   {{if .Product.Description}}<p class="lead">{{.Product.Description}}</p>{{end}}
   <dl class="stats">
     <div><dt>Price</dt><dd>{{money .Product.PriceMinor .Product.Currency}}</dd></div>
-    <div><dt>On hand</dt><dd data-onhand="{{.Product.ID}}" data-testid="on-hand">{{num .Product.OnHand}}</dd></div>
+    <div><dt>On hand</dt><dd data-total="{{.Product.ID}}" data-testid="on-hand">{{num .Product.OnHand}}</dd></div>
     <div><dt>Low-stock threshold</dt><dd>{{if .Product.LowStockThreshold}}{{num32 .Product.LowStockThreshold}}{{else}}off{{end}}</dd></div>
     <div><dt>Version</dt><dd>{{.Product.Version}}</dd></div>
   </dl>

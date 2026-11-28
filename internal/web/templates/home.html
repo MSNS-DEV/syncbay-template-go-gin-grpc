@@ -33,7 +33,7 @@
           <td><a class="mono" href="/products/{{.ID}}">{{.SKU}}</a></td>
           <td>{{.Name}}</td>
           <td class="num">{{money .PriceMinor .Currency}}</td>
-          <td class="num" data-onhand="{{.ID}}">{{num .OnHand}}</td>
+          <td class="num" data-total="{{.ID}}">{{num .OnHand}}</td>
           <td>{{if .IsLow}}<span class="badge badge-low">Low (≤ {{num32 .LowStockThreshold}})</span>{{else}}<span class="badge badge-ok">OK</span>{{end}}</td>
         </tr>
       {{end}}

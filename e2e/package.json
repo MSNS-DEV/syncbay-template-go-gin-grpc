@@ -1,0 +1,13 @@
+{
+  "name": "go-gin-grpc-inventory-e2e",
+  "private": true,
+  "description": "Playwright and gRPC end-to-end tests against the running docker compose stack",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 inventory.test.mjs grpc.test.mjs"
+  },
+  "devDependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
+    "playwright": "1.63.0"
+  }
+}

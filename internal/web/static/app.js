@@ -72,7 +72,7 @@
           var cell = document.querySelector('[data-level="' + l.product_id + "-" + l.warehouse_id + '"]');
           if (cell) cell.textContent = fmt(l.quantity);
           return fetch("/api/v1/products/" + l.product_id).then(function (p) { return p.json(); }).then(function (p) {
-            document.querySelectorAll('[data-onhand="' + p.id + '"]').forEach(function (el) { el.textContent = fmt(p.on_hand); });
+            document.querySelectorAll('[data-total="' + p.id + '"]').forEach(function (el) { el.textContent = fmt(p.on_hand); });
           });
         }
         var e = r.data.error || {};
