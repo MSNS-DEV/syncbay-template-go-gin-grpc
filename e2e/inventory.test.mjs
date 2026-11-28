@@ -97,6 +97,9 @@ test("movement via the UI with an API key updates stock; overselling shows an er
   await page.getByRole("button", { name: "Apply movement" }).click();
   await result.filter({ hasText: "Applied receive +5" }).waitFor();
   await page.getByTestId("on-hand").filter({ hasText: /^5$/ }).waitFor();
+  // The stock table and the history update in place, without a reload.
+  await page.locator("#levels [data-level]").filter({ hasText: /^5$/ }).waitFor();
+  assert.equal(await page.locator("#movements tbody tr").count(), 1);
 
   await page.getByLabel("Kind").selectOption("ship");
   await page.getByLabel("Quantity").fill("6");
@@ -112,6 +115,7 @@ test("movement via the UI with an API key updates stock; overselling shows an er
   const moves = page.locator("#movements tbody tr");
   assert.equal(await moves.count(), 1);
   assert.match(await moves.first().textContent(), /receive.*\+5.*PO-E2E.*key-1/s);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(SHOTS, "product.png") });
 
   // Client-side validation errors from the API are shown too (quantity 0).

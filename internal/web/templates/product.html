@@ -17,28 +17,26 @@
   <div class="main-col">
     <section class="card" aria-labelledby="levels-title">
       <h2 id="levels-title">Stock by warehouse</h2>
-      {{if .Levels}}
-      <table class="data">
+      <table class="data" id="levels"{{if not .Levels}} hidden{{end}}>
         <thead><tr><th scope="col">Warehouse</th><th scope="col" class="num">Quantity</th><th scope="col">Updated</th></tr></thead>
         <tbody>
-        {{range .Levels}}<tr><td><span class="mono">{{.WarehouseCode}}</span> {{.WarehouseName}}</td><td class="num" data-level="{{.ProductID}}-{{.WarehouseID}}">{{num32 .Quantity}}</td><td><time datetime="{{iso .UpdatedAt}}">{{datetime .UpdatedAt}}</time></td></tr>{{end}}
+        {{range .Levels}}<tr data-row="{{.ProductID}}-{{.WarehouseID}}"><td><span class="mono">{{.WarehouseCode}}</span> {{.WarehouseName}}</td><td class="num" data-level="{{.ProductID}}-{{.WarehouseID}}">{{num32 .Quantity}}</td><td><time datetime="{{iso .UpdatedAt}}">{{datetime .UpdatedAt}}</time></td></tr>{{end}}
         </tbody>
       </table>
-      {{else}}<p class="hint">No stock recorded yet. Receive some with the form.</p>{{end}}
+      <p class="hint" id="levels-empty"{{if .Levels}} hidden{{end}}>No stock recorded yet. Receive some with the form.</p>
     </section>
 
     <section class="card" aria-labelledby="moves-title">
       <h2 id="moves-title">Recent movements</h2>
-      {{if .Movements}}
       <div class="table-wrap">
-      <table class="data" id="movements">
+      <table class="data" id="movements"{{if not .Movements}} hidden{{end}}>
         <thead><tr><th scope="col">When</th><th scope="col">Kind</th><th scope="col">Warehouse</th><th scope="col" class="num">Change</th><th scope="col" class="num">After</th><th scope="col">Reference</th><th scope="col">By</th></tr></thead>
         <tbody>
         {{range .Movements}}<tr><td><time datetime="{{iso .CreatedAt}}">{{datetime .CreatedAt}}</time></td><td><span class="kind kind-{{.Kind}}">{{.Kind}}</span></td><td class="mono">{{index $.Page.WHCode .WarehouseID}}</td><td class="num">{{signed .QuantityDelta}}</td><td class="num">{{num32 .QuantityAfter}}</td><td>{{.Reference}}</td><td class="mono">{{.Actor}}</td></tr>{{end}}
         </tbody>
       </table>
       </div>
-      {{else}}<p class="hint">No movements yet.</p>{{end}}
+      <p class="hint" id="movements-empty"{{if .Movements}} hidden{{end}}>No movements yet.</p>
     </section>
   </div>
   <div class="side">

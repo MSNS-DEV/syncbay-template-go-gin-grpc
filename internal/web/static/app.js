@@ -30,6 +30,60 @@
 
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
 
+  function cell(text, cls) {
+    var td = document.createElement("td");
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+  function when(iso) {
+    var t = document.createElement("time");
+    t.setAttribute("datetime", iso);
+    t.textContent = new Date(iso).toUTCString().replace(/:\d\d GMT$/, " UTC").replace(/^\w+, /, "");
+    var td = document.createElement("td");
+    td.appendChild(t);
+    return td;
+  }
+  function reveal(tableId, hintId) {
+    var table = document.getElementById(tableId), hint = document.getElementById(hintId);
+    if (table) table.hidden = false;
+    if (hint) hint.hidden = true;
+    return table;
+  }
+  // Product page: update or add the warehouse row and prepend the movement to the history.
+  function renderLevel(l) {
+    var key = l.product_id + "-" + l.warehouse_id;
+    var existing = document.querySelector('[data-level="' + key + '"]');
+    if (existing) { existing.textContent = fmt(l.quantity); return; }
+    var table = reveal("levels", "levels-empty");
+    if (!table) return;
+    var tr = document.createElement("tr");
+    tr.setAttribute("data-row", key);
+    var wh = document.createElement("td");
+    var code = document.createElement("span");
+    code.className = "mono";
+    code.textContent = l.warehouse_code;
+    wh.append(code, " " + l.warehouse_name);
+    var qty = cell(fmt(l.quantity), "num");
+    qty.setAttribute("data-level", key);
+    tr.append(wh, qty, when(l.updated_at));
+    table.tBodies[0].appendChild(tr);
+  }
+  function renderMovement(m, l) {
+    var table = reveal("movements", "movements-empty");
+    if (!table) return;
+    var tr = document.createElement("tr");
+    var kind = document.createElement("span");
+    kind.className = "kind kind-" + m.kind;
+    kind.textContent = m.kind;
+    var k = document.createElement("td");
+    k.appendChild(kind);
+    tr.append(when(m.created_at), k, cell(l.warehouse_code, "mono"),
+      cell((m.quantity_delta > 0 ? "+" : "") + fmt(m.quantity_delta), "num"), cell(fmt(m.quantity_after), "num"),
+      cell(m.reference), cell(m.actor, "mono"));
+    table.tBodies[0].insertBefore(tr, table.tBodies[0].firstChild);
+  }
+
   // ---- movement form ----
   var form = document.getElementById("movement-form");
   if (form) {
@@ -69,8 +123,8 @@
           var m = r.data.movement, l = r.data.level;
           var sign = m.quantity_delta > 0 ? "+" : "";
           show(true, "Applied " + m.kind + " " + sign + fmt(m.quantity_delta) + " at " + l.warehouse_code + ". Now " + fmt(l.quantity) + " there.");
-          var cell = document.querySelector('[data-level="' + l.product_id + "-" + l.warehouse_id + '"]');
-          if (cell) cell.textContent = fmt(l.quantity);
+          renderLevel(l);
+          renderMovement(m, l);
           return fetch("/api/v1/products/" + l.product_id).then(function (p) { return p.json(); }).then(function (p) {
             document.querySelectorAll('[data-total="' + p.id + '"]').forEach(function (el) { el.textContent = fmt(p.on_hand); });
           });

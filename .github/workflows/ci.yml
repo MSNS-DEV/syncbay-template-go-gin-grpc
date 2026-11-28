@@ -1,0 +1,86 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: inventory_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d inventory_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      APP_PORT: "8080"
+      TEST_DATABASE_URL: postgres://test:test@localhost:5432/inventory_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Download modules
+        run: go mod download
+
+      - name: Generated protobuf code is up to date
+        run: |
+          make proto
+          git diff --exit-code -- gen/ || (echo "gen/ is stale: run 'make proto' and commit" && exit 1)
+
+      - name: Format check
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+
+      - name: Vet
+        run: go vet ./... && go vet -tags integration ./...
+
+      - name: Staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+      - name: Govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+      - name: Unit and integration tests
+        run: go test -race -count=1 -tags integration ./...
+
+      - name: Docker build
+        run: docker build -t syncbay-template-go-gin-grpc:local .
+
+      - name: Start stack
+        run: docker compose up -d --no-build --wait
+
+      - name: End-to-end tests (Playwright + gRPC over h2c)
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://localhost:8080
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v

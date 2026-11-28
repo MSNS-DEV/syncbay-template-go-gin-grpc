@@ -357,17 +357,30 @@ func TestGRPCOnSamePort(t *testing.T) {
 	}
 	wid := wh.Warehouse.Id
 
-	// Open the LowStock stream: the new product (0 <= 3) is in the snapshot, then SYNCED.
+	// Open the LowStock stream. The new product (0 <= 3) is either in the snapshot or, when the
+	// hub had not processed its INSERT notification yet, arrives as LOW right after SYNCED.
 	stream, err := e.rpc.LowStock(ctx, &pb.LowStockRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := stream.Recv()
-	if err != nil || first.Type != pb.LowStockResponse_TYPE_SNAPSHOT || first.Item.ProductId != pid {
-		t.Fatalf("snapshot: %v %v", first, err)
+	inSnapshot := false
+	for {
+		ev, err := stream.Recv()
+		if err != nil {
+			t.Fatalf("snapshot: %v", err)
+		}
+		if ev.Type == pb.LowStockResponse_TYPE_SYNCED {
+			break
+		}
+		if ev.Type != pb.LowStockResponse_TYPE_SNAPSHOT {
+			t.Fatalf("before SYNCED: %v", ev)
+		}
+		inSnapshot = inSnapshot || ev.Item.ProductId == pid
 	}
-	if ev, err := stream.Recv(); err != nil || ev.Type != pb.LowStockResponse_TYPE_SYNCED {
-		t.Fatalf("synced: %v %v", ev, err)
+	if !inSnapshot {
+		if ev, err := stream.Recv(); err != nil || ev.Type != pb.LowStockResponse_TYPE_LOW || ev.Item.ProductId != pid {
+			t.Fatalf("low after synced: %v %v", ev, err)
+		}
 	}
 
 	rm, err := e.rpc.RecordMovement(withKey(ctx), &pb.RecordMovementRequest{ProductId: pid, WarehouseId: wid, Kind: pb.MovementKind_MOVEMENT_KIND_RECEIVE, Quantity: 10, Reference: "PO-9"})

@@ -1,0 +1,10 @@
+{
+  "imageSizeMB": 34.1,
+  "unpackedSizeMB": 24.9,
+  "compressedSizeMB": 9.2,
+  "idleMemMB": 6.6,
+  "coldStartMs": 942,
+  "measuredAt": "2026-11-28",
+  "dockerBaseImages": ["golang:1.27-alpine", "scratch", "postgres:16-alpine"],
+  "notes": "imageSizeMB is `docker image inspect .Size` on Docker 29 with the containerd image store, which counts compressed layers plus the unpacked snapshot; unpackedSizeMB is the filesystem size (static 24.7 MB binary + CA bundle), compressedSizeMB the pushed/pulled layer size. coldStartMs includes migrations and demo seeding on an empty database."
+}
