@@ -1,0 +1,239 @@
+syntax = "proto3";
+
+package inventory.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/MSNS-DEV/syncbay-template-go-gin-grpc/gen/inventory/v1;inventoryv1";
+
+// InventoryService exposes the same operations as the REST API under /api/v1.
+// Reads are open. Writes need an API key in the metadata: `authorization: Bearer <key>` or `x-api-key: <key>`.
+service InventoryService {
+  rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+  // UpdateProduct needs the current version; a stale version fails with ABORTED.
+  rpc UpdateProduct(UpdateProductRequest) returns (UpdateProductResponse);
+  // DeleteProduct needs the current version and fails with FAILED_PRECONDITION while stock is on hand.
+  rpc DeleteProduct(DeleteProductRequest) returns (DeleteProductResponse);
+
+  rpc CreateWarehouse(CreateWarehouseRequest) returns (CreateWarehouseResponse);
+  rpc ListWarehouses(ListWarehousesRequest) returns (ListWarehousesResponse);
+
+  rpc GetStock(GetStockRequest) returns (GetStockResponse);
+  // RecordMovement applies a receive, ship or adjust atomically. Stock never goes negative:
+  // a movement that would oversell fails with FAILED_PRECONDITION.
+  rpc RecordMovement(RecordMovementRequest) returns (RecordMovementResponse);
+  rpc ListMovements(ListMovementsRequest) returns (ListMovementsResponse);
+
+  rpc ListLowStock(ListLowStockRequest) returns (ListLowStockResponse);
+  // LowStock streams every product currently at or below its threshold (SNAPSHOT events), one SYNCED
+  // event, then LOW / RECOVERED updates as movements and threshold changes are committed.
+  rpc LowStock(LowStockRequest) returns (stream LowStockResponse);
+}
+
+message Money {
+  // Amount in the currency's minor unit (cents for USD, yen for JPY).
+  int64 amount_minor = 1;
+  // ISO 4217 code, e.g. "USD".
+  string currency = 2;
+}
+
+message Product {
+  int64 id = 1;
+  string sku = 2;
+  string name = 3;
+  string description = 4;
+  Money price = 5;
+  int32 low_stock_threshold = 6;
+  // Total quantity on hand across all warehouses.
+  int64 on_hand = 7;
+  int32 version = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message CreateProductRequest {
+  string sku = 1;
+  string name = 2;
+  string description = 3;
+  Money price = 4;
+  int32 low_stock_threshold = 5;
+}
+
+message CreateProductResponse {
+  Product product = 1;
+}
+
+message GetProductRequest {
+  oneof key {
+    int64 id = 1;
+    string sku = 2;
+  }
+}
+
+message GetProductResponse {
+  Product product = 1;
+}
+
+message ListProductsRequest {
+  // 1-100, default 20.
+  int32 limit = 1;
+  // Opaque cursor from a previous response's next_cursor.
+  string cursor = 2;
+  // Case-insensitive match on SKU or name.
+  string query = 3;
+  string currency = 4;
+  bool low_stock_only = 5;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  // Empty when there are no more results.
+  string next_cursor = 2;
+}
+
+message UpdateProductRequest {
+  int64 id = 1;
+  int32 version = 2;
+  optional string name = 3;
+  optional string description = 4;
+  Money price = 5;
+  optional int32 low_stock_threshold = 6;
+}
+
+message UpdateProductResponse {
+  Product product = 1;
+}
+
+message DeleteProductRequest {
+  int64 id = 1;
+  int32 version = 2;
+}
+
+message DeleteProductResponse {}
+
+message Warehouse {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message CreateWarehouseRequest {
+  string code = 1;
+  string name = 2;
+}
+
+message CreateWarehouseResponse {
+  Warehouse warehouse = 1;
+}
+
+message ListWarehousesRequest {}
+
+message ListWarehousesResponse {
+  repeated Warehouse warehouses = 1;
+}
+
+message StockLevel {
+  int64 product_id = 1;
+  int64 warehouse_id = 2;
+  string warehouse_code = 3;
+  string warehouse_name = 4;
+  int32 quantity = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message GetStockRequest {
+  int64 product_id = 1;
+}
+
+message GetStockResponse {
+  repeated StockLevel levels = 1;
+  int64 on_hand = 2;
+}
+
+enum MovementKind {
+  MOVEMENT_KIND_UNSPECIFIED = 0;
+  // Adds quantity (> 0).
+  MOVEMENT_KIND_RECEIVE = 1;
+  // Removes quantity (> 0); refused when it would make stock negative.
+  MOVEMENT_KIND_SHIP = 2;
+  // Signed correction (non-zero); refused when it would make stock negative.
+  MOVEMENT_KIND_ADJUST = 3;
+}
+
+message Movement {
+  int64 id = 1;
+  int64 product_id = 2;
+  int64 warehouse_id = 3;
+  MovementKind kind = 4;
+  int32 quantity_delta = 5;
+  int32 quantity_after = 6;
+  string reference = 7;
+  string note = 8;
+  // Label of the API key that recorded it (never the key).
+  string actor = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message RecordMovementRequest {
+  int64 product_id = 1;
+  int64 warehouse_id = 2;
+  MovementKind kind = 3;
+  // receive/ship: positive amount; adjust: signed non-zero delta.
+  int32 quantity = 4;
+  string reference = 5;
+  string note = 6;
+}
+
+message RecordMovementResponse {
+  Movement movement = 1;
+  StockLevel level = 2;
+}
+
+message ListMovementsRequest {
+  int32 limit = 1;
+  string cursor = 2;
+  int64 product_id = 3;
+  int64 warehouse_id = 4;
+  MovementKind kind = 5;
+}
+
+message ListMovementsResponse {
+  repeated Movement movements = 1;
+  string next_cursor = 2;
+}
+
+message LowStockItem {
+  int64 product_id = 1;
+  string sku = 2;
+  string name = 3;
+  int64 on_hand = 4;
+  int32 threshold = 5;
+}
+
+message ListLowStockRequest {}
+
+message ListLowStockResponse {
+  repeated LowStockItem items = 1;
+}
+
+message LowStockRequest {}
+
+message LowStockResponse {
+  enum Type {
+    TYPE_UNSPECIFIED = 0;
+    // Part of the initial list of products that are low right now.
+    TYPE_SNAPSHOT = 1;
+    // The snapshot is complete; updates follow.
+    TYPE_SYNCED = 2;
+    // A product is (still) at or below its threshold after a change.
+    TYPE_LOW = 3;
+    // A product that was low is above its threshold again (or was deleted).
+    TYPE_RECOVERED = 4;
+  }
+  Type type = 1;
+  // Unset for SYNCED.
+  LowStockItem item = 2;
+}

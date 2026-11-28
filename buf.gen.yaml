@@ -1,0 +1,9 @@
+# Regenerate with `make proto` (needs buf, protoc-gen-go and protoc-gen-go-grpc on PATH; versions in Makefile).
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: gen
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: gen
+    opt: paths=source_relative
