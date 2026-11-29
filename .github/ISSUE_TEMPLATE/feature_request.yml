@@ -1,0 +1,47 @@
+name: Feature request
+description: Suggest an improvement or a new feature.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Templates stay small on purpose. Features that most people deploying this template would use
+        are the best fit. For open-ended ideas, start in the Ideas category of Discussions.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work? API shape, env vars, UI or config changes.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds you tried.
+  - type: dropdown
+    id: footprint
+    attributes:
+      label: Footprint impact
+      description: Does it add a dependency, a service or background work?
+      options:
+        - No new dependency or service
+        - Adds a library dependency
+        - Adds a service (database, queue, cache ...)
+        - Not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to open a pull request for this.

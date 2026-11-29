@@ -115,9 +115,31 @@ docker compose up -d --wait && (cd e2e && npm ci && npx playwright install chrom
   - Playwright: health, browse and search, a movement through the UI with an API key, the insufficient-stock error, the live low-stock list, `/metrics`, dark mode;
   - Node gRPC smoke test with `@grpc/grpc-js`: health, auth, oversell, the LowStock stream.
 
+## Measured footprint
+
+Measured on 2026-11-28 with Docker 29 on Linux; the raw numbers are in [`docs/metrics.json`](docs/metrics.json). Your hardware will give different numbers.
+
+| Metric | Value |
+| --- | --- |
+| Image size (`docker image inspect`) | 34.1 MB |
+| Unpacked filesystem | 24.9 MB |
+| Compressed layers (push / pull) | 9.2 MB |
+| Idle memory, app container | 6.6 MB |
+| Cold start until `/health` answers 200 | 942 ms (0.9 s) |
+| Base images | `golang:1.27-alpine`, `scratch`, `postgres:16-alpine` |
+
+Image size is `docker image inspect --format '{{.Size}}'` divided by 10⁶. Idle memory is `docker stats --no-stream` for the app container after the stack is healthy, five requests and 60 s of idle time. Cold start is the time from `docker compose up -d app`, with the database services already healthy, until `/health` answers 200. imageSizeMB is `docker image inspect .Size` on Docker 29 with the containerd image store, which counts compressed layers plus the unpacked snapshot; unpackedSizeMB is the filesystem size (static 24.7 MB binary + CA bundle), compressedSizeMB the pushed/pulled layer size. coldStartMs includes migrations and demo seeding on an empty database.
+
 ## Deploy on Syncbay
 
 Click **Deploy to Syncbay** above. `syncbay.json` provisions PostgreSQL (`DATABASE_URL`), generates one write key into `API_KEYS`, and routes `/health` as the health check. Find the generated key in the service's variables. To give each client its own key, add more as `label:key` entries.
+
+## Community
+
+- **Questions and ideas:** [Discussions](https://github.com/MSNS-DEV/syncbay-template-go-gin-grpc/discussions). Ask in Q&A, and share what you built in Show and tell.
+- **Bugs and feature requests:** [open an issue](https://github.com/MSNS-DEV/syncbay-template-go-gin-grpc/issues/new/choose). New here? Try a [good first issue](https://github.com/MSNS-DEV/syncbay-template-go-gin-grpc/labels/good%20first%20issue).
+- **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Security:** report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Licence
 

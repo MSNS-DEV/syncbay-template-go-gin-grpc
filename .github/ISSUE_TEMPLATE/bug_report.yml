@@ -1,0 +1,72 @@
+name: Bug report
+description: Something does not work as the README or docs describe.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Questions and ideas belong in Discussions (see the links on the
+        previous page). **Security problems:** do not open an issue; follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, including any error message you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. docker compose up
+        2. Open http://localhost:...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it run?
+      options:
+        - docker compose (local)
+        - Deployed on Syncbay
+        - Local development without Docker
+        - Another platform or host
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v1.0.0 or a commit SHA
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Docker version, Go version, and your gRPC client (grpcurl, grpc-js ...) if relevant.
+      placeholder: "OS: Ubuntu 24.04, Docker 29.0, Chrome 140"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: JSON log lines from `docker compose logs app`. Remove secrets, tokens and personal data first.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: I removed secrets, tokens and personal data from everything above.
+          required: true
